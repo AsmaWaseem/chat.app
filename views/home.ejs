@@ -1,0 +1,234 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Pan-demonium | Kitchen Companion</title>
+
+    <link rel="stylesheet" href="/global.css">
+    <link rel="stylesheet" href="/markdown.css">
+
+    <!-- Markdown Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify/dist/purify.min.js"></script>
+</head>
+
+<body>
+
+    <!-- ///////////////////////// Header /////////////////////////////// -->
+
+    <nav>
+        <div class="brand">
+            <h2>🍳 Pan-demonium</h2>
+            <p>Your slightly chaotic kitchen companion.</p>
+        </div>
+    </nav>
+
+
+    <!-- ///////////////////////////// Chat Container //////////////////////////// -->
+
+    <main class="chats">
+
+        <% if (chats.length === 0) { %>
+
+            <!-- Welcome Screen -->
+
+            <section class="welcome-screen">
+
+                <div class="welcome-icon">🍳</div>
+
+                <h1>Welcome to Pan-demonium!</h1>
+
+                <h3>What's cooking today?</h3>
+
+                <p>
+                    From rescuing forgotten fridge ingredients
+                    to discovering new recipes, let's make
+                    something delicious.
+                </p>
+
+                <span>Your kitchen adventure starts here.</span>
+
+                <!-- /////////// Suggested Prompts -->
+
+                <div class="suggestions">
+
+                    <button type="button" class="suggestion">
+                        🥔 What can I make with potatoes?
+                    </button>
+
+                    <button type="button" class="suggestion">
+                        🍝 Suggest an easy dinner.
+                    </button>
+
+                    <button type="button" class="suggestion">
+                        🥗 Give me a healthy lunch idea.
+                    </button>
+
+                </div>
+
+            </section>
+
+        <% } else { %>
+
+            <!-- Previous Conversations -->
+
+            <% chats.forEach(chat => { %>
+
+                <div class="chat">
+
+                    <p class="user">
+                        <%= chat.user_prompt %>
+                    </p>
+
+                    <div class="ai markdown-body"><%= chat.ai_response %></div>
+
+                </div>
+
+            <% }); %>
+
+        <% } %>
+
+    </main>
+
+
+    <!-- ///////////////////////// Prompt Form /////////////////////////////// -->
+
+    <form class="prompt-box" action="/new" method="POST">
+
+        <!-- Model Selector -->
+
+        <div class="model-row">
+
+            <label for="model">Choose your model:</label>
+
+            <select name="model" id="model">
+
+                <% Object.entries(models).forEach(([id, name]) => { %>
+
+                    <option
+                        value="<%= id %>"
+                        <%= selectedModel === id ? "selected" : "" %>>
+                        <%= name %>
+                    </option>
+
+                <% }); %>
+
+            </select>
+
+        </div>
+
+
+        <!-- ////////////////// Message Input //////////////////////// -->
+
+        <div class="input-row">
+
+            <input
+                type="text"
+                name="prompt"
+                id="prompt"
+                placeholder="Ask Pan-demonium anything..."
+                autocomplete="off"
+                required
+            >
+
+            <button type="submit" id="submit-btn" disabled>
+                Cook!
+            </button>
+
+        </div>
+    </form>
+
+
+    <!--///////////////////// JavaScript ///////////////////// -->
+
+    <script>
+
+        const form = document.querySelector(".prompt-box");
+        const promptInput = document.querySelector("#prompt");
+        const submitButton = document.querySelector("#submit-btn");
+        const chats = document.querySelector(".chats");
+
+        // Enable button only when input contains text
+
+        function updateButton() {
+
+            submitButton.disabled = promptInput.value.trim() === "";
+
+        }
+
+        promptInput.addEventListener("input", updateButton);
+
+        updateButton();
+
+
+        // Suggested prompt buttons
+
+        document.querySelectorAll(".suggestion").forEach(button => {
+
+            button.addEventListener("click", () => {
+
+                promptInput.value = button.textContent.trim();
+
+                updateButton();
+
+                promptInput.focus();
+
+            });
+
+        });
+
+
+        // Show loading state when submitting
+
+        form.addEventListener("submit", event => {
+
+            if (promptInput.value.trim() === "") {
+
+                event.preventDefault();
+                return;
+
+            }
+
+            submitButton.disabled = true;
+
+            submitButton.innerHTML = `
+                <span class="loader"></span>
+                Cooking...
+            `;
+
+        });
+
+
+        // Convert AI Markdown responses into HTML
+
+        document.querySelectorAll(".ai").forEach(element => {
+
+            const markdown = element.textContent;
+
+            const html = marked.parse(markdown);
+
+            element.innerHTML = DOMPurify.sanitize(html);
+
+        });
+
+
+        // Automatically scroll to the latest message
+
+        window.addEventListener("load", () => {
+
+            window.scrollTo({
+                top: document.body.scrollHeight,
+                behavior: "smooth"
+            });
+
+        });
+
+    </script>
+
+</body>
+
+</html>
